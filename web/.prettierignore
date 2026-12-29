@@ -2,3 +2,5 @@ build
 .react-router
 .cloudflare
 package-lock.json
+test-results
+playwright-report
