@@ -4,12 +4,12 @@
 | --- | --- |
 | Site | Not live yet |
 | API | Not live yet |
-| Database | Not created yet |
+| Database | Supabase project `trustdesk`, Singapore, Postgres 17 |
 
 ## First deployment
 
-1. **Database.** Create the Supabase project `trustdesk` in Singapore with the automatic data API off. It takes the last free place, so ask the owner first.
-2. In Supabase, open **Connect** and copy the **session pooler** address (port 5432). Add `?sslmode=require` to the end. In the database settings, download the SSL certificate.
+1. **Database.** The Supabase project was created on 29 December 2026. In its settings, switch the automatic data API off: TrustDesk doesn't use it.
+2. In the database settings, reset the database password to a long one with only letters and numbers, and download the SSL certificate. Then open **Connect** and copy the **session pooler** address (port 5432). Put the password in it and add `?sslmode=require` to the end.
 3. **API.** In Render, give access to this repository only. Choose **New**, then **Blueprint**, and pick it. Paste the address as `DATABASE_OWNER_URL` and the certificate's text as `DATABASE_CA_CERT`.
 4. Copy the API's real address from its Render page and open `/api/v1/status` there. It must say `ready`.
 5. **Site.** In Cloudflare, choose the account's `workers.dev` name and create an API token that can only edit Workers.
