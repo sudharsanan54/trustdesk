@@ -1,0 +1,10 @@
+node_modules/
+web/build/
+web/.react-router/
+web/.cloudflare/
+web/.wrangler/
+test-results/
+playwright-report/
+.env
+.dev.vars*
+.DS_Store

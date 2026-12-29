@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrustDesk design preview</title>
+<style>
+/*FONT*/
+:root{color-scheme:light;--board:#0E4B3F;--deep:#082E27;--ink:#12241F;--soft:#4B625A;--desk:#EDF2EE;--rule:#C3D1C9;--red:#C23325;--brass:#EDB945;--sky:#A8D3DF;--lilac:#D3C4EC;--white:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:400 16.5px/1.5 "Radio Canada Big Variable",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}h1,h2,h3,p,ol,ul{margin:0}ol,ul{list-style:none;padding:0}
+:focus-visible{outline:3px solid #0B7A64;outline-offset:3px}.board :focus-visible{outline-color:#fff}
+.wrap{max-width:1200px;margin:0 auto;padding-left:28px;padding-right:28px}
+.note{background:var(--deep);color:#CFE3DA;font-size:14px;padding:7px 0}
+.board{background:var(--board);color:#fff}
+.bar{display:flex;align-items:center;gap:8px 30px;flex-wrap:wrap;padding-top:16px}
+.brand{font-weight:700;font-size:21px;margin-right:auto}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav button{background:none;border:0;color:#CFE3DA;padding:10px 13px;min-height:44px;cursor:pointer;border-radius:22px}
+nav button:hover{color:#fff}nav button[aria-current]{background:#fff;color:var(--deep);font-weight:600}
+.head{padding-top:38px;padding-bottom:34px}
+h1{font-weight:600;font-size:clamp(28px,4vw,44px);line-height:1.14;letter-spacing:-.02em;max-width:25ch;text-wrap:balance}
+.head p{color:#CFE3DA;margin-top:12px;max-width:64ch}
+h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+main{padding-top:40px;padding-bottom:80px}
+/* rack */
+#rackw{overflow:hidden}.key:after{content:"";position:absolute;left:-11px;right:-11px;top:-11px;height:11px;background:#D9A93A}
+.rack{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:36px 22px;padding:12px 11px 46px}
+.key{display:flex;position:relative;padding-top:44px;transform-origin:50% 0}
+.key:before{content:"";position:absolute;left:50%;top:-4px;width:26px;height:62px;margin-left:-13px;border:3px solid #E9EFEB;border-radius:14px;z-index:1}
+.tag{display:flex;flex-direction:column;width:100%;min-height:206px;text-align:left;border:0;padding:44px 16px 16px;border-radius:84px 84px 12px 12px;cursor:pointer;color:var(--ink);
+ -webkit-mask:radial-gradient(circle at 50% 22px,transparent 9px,#000 9.5px);mask:radial-gradient(circle at 50% 22px,transparent 9px,#000 9.5px)}
+.tag b{font-weight:600;line-height:1.25;font-size:17px;margin:4px 0 10px}.tag span{font-size:14.5px;line-height:1.35}.tag span:last-child{margin-top:auto;font-weight:600}
+.key:hover .tag{transform-origin:50% -40px;animation:swing .7s ease-out}@keyframes swing{25%{transform:rotate(3.2deg)}55%{transform:rotate(-2.2deg)}80%{transform:rotate(1deg)}}
+.Breach{background:var(--red);color:#fff}.Request{background:var(--brass)}.Supplier{background:var(--sky)}.Consent{background:#fff}.Tool{background:var(--lilac)}
+/* register */
+.reg{width:100%;border-collapse:collapse;background:#fff;margin-top:16px;border-top:4px solid var(--board)}
+.reg th,.reg td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--rule);vertical-align:top}.reg th{font-weight:600;font-size:14.5px;color:var(--soft)}
+.chip{display:inline-block;width:12px;height:18px;border-radius:6px 6px 2px 2px;margin-right:9px;vertical-align:-3px;border:1px solid rgba(0,0,0,.25)}
+.btn{background:var(--board);color:#fff;border:2px solid var(--board);border-radius:24px;padding:8px 20px;min-height:44px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--deep)}.btn.q{background:transparent;color:var(--board)}.btn.q:hover{background:#fff}
+.seal{display:inline-flex;align-items:center;background:var(--red);color:#fff;font-weight:600;padding:3px 14px 3px 22px;border-radius:4px 14px 14px 4px;position:relative;font-size:14.5px;white-space:nowrap}
+.seal:before{content:"";position:absolute;left:8px;width:7px;height:7px;border-radius:50%;background:var(--desk)}
+.seal.new{animation:snap .35s ease-out}@keyframes snap{from{transform:translateX(-26px);opacity:0}}
+/* breach */
+.duty{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,.9fr) 180px;gap:10px 34px;padding:24px 0;border-top:1px solid var(--rule);align-items:center}
+.duty p{color:var(--soft);margin-top:4px;max-width:58ch}.duty h3{font-size:18.5px;font-weight:600}
+.clock{font-size:25px;font-weight:600;line-height:1.1;letter-spacing:-.01em}.clock.hot{color:var(--red)}
+.track{height:10px;background:#D2DDD6;border-radius:5px;margin:10px 0 6px;overflow:hidden}.track i{display:block;height:100%;background:var(--board)}.track.hot i{background:var(--red)}
+.small{font-size:14.5px;color:var(--soft)}
+.aware{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:end;margin-bottom:30px}
+label.f{display:grid;gap:5px;font-weight:600}input.t,select.t{background:#fff;border:1.5px solid #6D857B;border-radius:8px;min-height:46px;padding:8px 12px;max-width:100%}
+.err{color:var(--red);font-weight:600}
+/* consent */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:start}
+.people button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--rule);padding:14px 10px;cursor:pointer;min-height:44px}
+.people button[aria-pressed=true]{background:#fff}.people small{grid-column:1/-1;color:var(--soft);font-size:14.5px}
+.receipt{background:#fff;padding:28px;border-radius:14px}
+dl{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:9px 22px;margin:18px 0 22px}dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.sw{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;margin:0 0 22px}.sw input{width:22px;height:22px;accent-color:var(--board);flex:none}
+.steps li{padding:11px 0 11px 26px;border-top:1px solid var(--rule);position:relative}.steps li:before{content:"";position:absolute;left:4px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--board)}.steps li.wait:before{background:none;border:2px solid var(--red)}
+/* log */
+.entry{display:grid;grid-template-columns:104px minmax(0,1fr) 210px;gap:4px 20px;padding:14px 12px;border-top:1px solid var(--rule)}.entry.bad{background:#F8D9D4}.entry .h{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 26px}
+.verdict{font-size:20px;font-weight:600;max-width:52ch}
+/* public */
+#trust{background:#fff}.pub{max-width:860px}.pub h2{margin:44px 0 12px}.pub .reg{border-top-color:var(--brass)}.pub form{display:grid;gap:16px;max-width:460px;margin-top:12px}.pub h1{max-width:22ch;margin:0 0 12px;padding-top:44px!important}
+@media(max-width:820px){.wrap{padding-left:18px;padding-right:18px}.head{padding-top:26px;padding-bottom:28px}.two,.duty{grid-template-columns:minmax(0,1fr)}.two{gap:34px}.duty{gap:14px}.duty .btn{justify-self:start}.rack{grid-template-columns:1fr 1fr;gap:36px 22px;padding:12px 11px 34px}.tag{padding:42px 13px 14px;border-radius:74px 74px 12px 12px}.brand{width:100%}nav{margin-left:-10px}nav button{padding:8px 11px}
+.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 14px}.entry{grid-template-columns:1fr}.receipt{padding:20px 18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="note"><div class="wrap">Design preview. Companies and people are invented. The clock is set to 14 June 2027 so every duty shown is in force.</div></div>
+<div class="board"><div class="wrap bar"><div class="brand">TrustDesk</div><nav aria-label="Main"><button data-go="desk">Front desk</button><button data-go="breach">Breach</button><button data-go="consent">Consent</button><button data-go="log">Activity log</button><button data-go="trust">Public page</button></nav></div>
+<div class="wrap head" id="head"><h1 id="h1"></h1><p id="hp"></p></div>
+<div class="wrap" id="rackw"><div class="rack" id="rack"></div></div></div>
+<main>
+<section id="desk" class="wrap"><h2>Signed out</h2><p class="small">Who has each job, and when it is due back.</p><table class="reg stack"><thead><tr><th>Job</th><th>Taken by</th><th>Due back</th><th></th></tr></thead><tbody id="reg"></tbody></table></section>
+<section id="breach" class="wrap" hidden><div class="aware"><label class="f">When did your team first notice it? (India time)<input class="t" type="datetime-local" id="aw" value="2027-06-14T06:10" max="2027-06-14T10:20"></label><p class="err" id="awe" role="alert"></p></div><div id="duties"></div></section>
+<section id="consent" class="wrap" hidden><label class="sw"><input type="checkbox" id="sleep"> Pretend TrustDesk is asleep</label><div class="two"><div><h2>Recent records</h2><div class="people" id="people" style="margin-top:14px"></div></div><div class="receipt" id="rec" aria-live="polite"></div></div></section>
+<section id="log" class="wrap" hidden><p class="verdict" id="verdict" role="status"></p><div class="row"><button class="btn" id="tamper">Secretly edit entry 4814</button><button class="btn q" id="undo">Put it back</button></div><div id="entries"></div></section>
+<section id="trust" hidden><div class="wrap pub" id="pub"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),H=36e5,D=24*H,BASE=Date.parse('2027-06-14T10:20:00+05:30'),T0=Date.now(),now=()=>BASE+Date.now()-T0,ist=(t,o)=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',...o}).format(t);
+const dt=t=>ist(t,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),day=t=>ist(t,{day:'numeric',month:'short',year:'numeric'});
+function span(ms){ms=Math.abs(ms);const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d>=3?d+' days':m>=60?(d*24+h)+' hr '+String(m%60).padStart(2,'0')+' min':m+' min '+String(Math.floor(ms/1e3)%60).padStart(2,'0')+' sec'}
+const due=t=>{const r=t-now();return r<0?'Overdue by '+span(r):'Due in '+span(r)};
+let aware=Date.parse('2027-06-14T06:10:00+05:30'),seal=4817;
+// SHA-256, small synchronous version so the preview also works in sandboxed viewers
+function sha(s){const K=[],P=[];let n=2;while(P.length<64){if(P.every(p=>n%p))P.push(n);n++}const fr=x=>((x-Math.floor(x))*2**32)|0;P.forEach(p=>K.push(fr(Math.cbrt(p))));let h=P.slice(0,8).map(p=>fr(Math.sqrt(p)));const b=[...new TextEncoder().encode(s)],l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(8*i))&255);const R=(x,k)=>x>>>k|x<<32-k;for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<64;i++)w[i]=i<16?b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3]:(R(w[i-2],17)^R(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(R(w[i-15],7)^R(w[i-15],18)^w[i-15]>>>3)+w[i-16]|0;let[a,B,c,d,e,f,g,q]=h;for(let i=0;i<64;i++){const t=q+(R(e,6)^R(e,11)^R(e,25))+(e&f^~e&g)+K[i]+w[i]|0,u=(R(a,2)^R(a,13)^R(a,22))+(a&B^a&c^B&c)|0;q=g;g=f;f=e;e=d+t|0;d=c;c=B;B=a;a=t+u|0}h=[a,B,c,d,e,f,g,q].map((x,i)=>x+h[i]|0)}return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+const L=[[4811,'2027-06-11T16:02','Ishaan Rao','Approved Tern Hosting as a supplier until 11 Jun 2028'],[4812,'2027-06-12T11:40','Meher Sethi','Gave auditor access to Coir & Lane, ends 30 Jun 2027'],[4813,'2027-06-13T09:15','Coir & Lane','Viewed the supplier list'],[4814,'2027-06-14T06:10','Ishaan Rao','Opened breach 31: laptop missing from the Coonoor depot'],[4815,'2027-06-14T06:42','Ishaan Rao','Remotely locked the laptop'],[4816,'2027-06-14T08:05','Meher Sethi','Listed 212 affected customers'],[4817,'2027-06-14T09:30','System','Recorded consent withdrawal from Dues']].map(([n,t,w,x])=>({n,t:Date.parse(t+':00+05:30'),w,x}));
+const body=e=>JSON.stringify([e.n,e.t,e.w,e.x]);L.forEach((e,i)=>{e.p=i?L[i-1].h:'0'.repeat(64);e.h=sha(e.p+body(e))});
+function write(w,x){const p=L[L.length-1],e={n:++seal,t:now(),w,x,p:p.h};e.h=sha(e.p+body(e));L.push(e);return e.n}
+const J=[{k:'Breach',t:'Report the missing laptop',s:'Coonoor depot',d:()=>aware+Math.min(...DU.filter(d=>!d.n).map(d=>d.h))*H,go:'breach',l:()=>DU.some(d=>!d.n&&!d.h)?'Due now':'',done:()=>DU.every(d=>d.n)},
+{k:'Request',t:'Erase a customer’s data',s:'Received 2 June',d:()=>Date.parse('2027-07-02T18:00:00+05:30')},
+{k:'Supplier',t:'Review Palm Courier’s answers',s:'3 of 18 need a look',d:()=>Date.parse('2027-06-16T18:00:00+05:30')},
+{k:'Consent',t:'Rewrite the newsletter notice',s:'The purpose is unclear',d:()=>Date.parse('2027-06-18T18:00:00+05:30')},
+{k:'Tool',t:'Approve the call summary tool',s:'It hears customer names',d:()=>Date.parse('2027-06-21T18:00:00+05:30')},
+{k:'Request',t:'Send a copy of data',s:'Received 9 June',d:()=>Date.parse('2027-07-09T18:00:00+05:30'),by:'Farida Noor'},
+{k:'Supplier',t:'Renew Tern Hosting contract',s:'',d:()=>Date.parse('2027-06-25T18:00:00+05:30'),by:'Ishaan Rao'}];
+const label=j=>j.l&&j.l()||due(j.d()),live=([j])=>!(j.done&&j.done());
+const KN={Breach:'Breach',Request:'Data request',Supplier:'Supplier',Consent:'Consent',Tool:'AI tool'};
+function head(a,b){$('#h1').textContent=a;$('#hp').textContent=b}
+const words=['No','One','Two','Three','Four','Five','Six','Seven'];
+function desk(){const f=J.map((j,i)=>[j,i]).filter(live).filter(([j])=>!j.by).sort((a,b)=>a[0].d()-b[0].d());
+ head(f.length?`${words[f.length]} ${f.length>1?'jobs are':'job is'} still on the board.`:'The board is clear.',f.length?'Take a tag to make a job yours. The most urgent hangs on the left.':'Every open job has someone’s name on it.');
+ $('#rack').innerHTML=f.map(([j,i])=>`<div class="key"><button class="tag ${j.k}" data-take="${i}"><span>${KN[j.k]}</span><b>${j.t}</b><span>${j.s}</span><span data-due="${i}" style="padding-top:10px">${label(j)}</span></button></div>`).join('');
+ $('#reg').innerHTML=J.map((j,i)=>[j,i]).filter(live).filter(([j])=>j.by).sort((a,b)=>a[0].d()-b[0].d()).map(([j,i])=>`<tr><td><i class="chip ${j.k}"></i>${j.t}</td><td>${j.by}</td><td>${j.l&&j.l()?'Now':dt(j.d())}<br><span class="small" data-due="${i}">${label(j)}</span></td><td>${j.go?`<button class="btn" data-go="${j.go}">Open</button> `:''}<button class="btn q" data-back="${i}">Hang it back</button></td></tr>`).join('')||'<tr><td>No jobs are signed out.</td></tr>'}
+const DU=[{t:'Tell CERT-In',p:'Cyber incidents must be reported within 6 hours of being noticed.',h:6,b:'Mark as sent'},{t:'Tell the 212 affected people',p:'In plain words: what happened, likely effects, what you did, what they can do, who to contact.',h:0,b:'Mark as sent'},{t:'Send the Data Protection Board a first notice',p:'What happened, when, where and the likely impact.',h:0,b:'Mark as sent'},{t:'Send the Board the full report',p:'Facts, cause, fixes, and a record of who was told. The Board may allow longer if you ask in writing.',h:72,b:'Mark as sent'}];
+function breach(anim){const el=now()-aware,open=DU.filter(d=>!d.n);
+ const urgent=open.filter(d=>aware+d.h*H<=now()),next=open.filter(d=>aware+d.h*H>now()).sort((a,b)=>a.h-b.h)[0],left=next&&`${span(aware+next.h*H-now())} left to ${next.t.replace(/^./,c=>c.toLowerCase())}.`;
+ head(urgent.length?(urgent.length>1?`${words[urgent.length]} notices`:'One notice')+' must go now.':left||'Every notice has been sent.',(urgent.length&&left?left.replace(/^/,'Next: ')+' ':'')+'Breach 31. A laptop with delivery addresses went missing from the Coonoor depot. It has been locked remotely.');
+ $('#duties').innerHTML=DU.map((d,i)=>{const e=aware+d.h*H,hot=!d.n&&(!d.h||e-now()<3*H);return`<div class="duty"><div><h3>${d.t}</h3><p>${d.p}</p></div><div>${d.n?`<div class="clock">Sent</div><div class="small">${dt(d.at)}, ${span(d.at-aware)} after noticing</div>`:d.h?`<div class="clock ${hot?'hot':''}">${e<now()?'Overdue by '+span(e-now()):span(e-now())+' left'}</div><div class="track ${hot?'hot':''}"><i style="width:${Math.min(100,Math.max(0,el/(d.h*H)*100))}%"></i></div><div class="small">Due ${dt(e)}</div>`:`<div class="clock hot">Now</div><div class="small">“Without delay”. ${span(el)} since you noticed.</div>`}</div>${d.n?`<div><span class="seal ${anim===i?'new':''}">Seal ${d.n}</span></div>`:`<button class="btn" data-sent="${i}">${d.b}</button>`}</div>`}).join('')}
+const C=[{id:'DU-7Q2M',w:'Customer 4471',a:'Dues',p:'Payment reminders by email',v:3,g:'2027-05-20T14:05',on:1},{id:'EP-19XK',w:'Customer 0268',a:'Export Passport',p:'Share contact details with buyers',v:1,g:'2027-06-03T10:31',on:1},{id:'BW-55RD',w:'Customer 1190',a:'BatchWatch',p:'Recall alerts by text',v:2,g:'2027-06-08T18:12',on:1}];let cc=0;
+function consent(){const c=C[cc],z=$('#sleep').checked;head('Who agreed to what, and when.','A withdrawal works at once in the app where it was made. TrustDesk keeps the record.');
+ $('#people').innerHTML=C.map((x,i)=>`<button aria-pressed="${i===cc}" data-c="${i}"><b>${x.w}</b><span>${x.on?'Agreed':x.n?'Withdrawn':'Withdrawn, waiting'}</span><small>${x.a}: ${x.p}</small></button>`).join('');
+ $('#rec').innerHTML=`<h2>${c.p}</h2><dl><dt>Person</dt><dd>${c.w}</dd><dt>Asked by</dt><dd>${c.a}</dd><dt>Agreed</dt><dd>${dt(Date.parse(c.g+':00+05:30'))}</dd><dt>Notice</dt><dd>Version ${c.v}, English</dd><dt>Receipt</dt><dd>${c.id}</dd></dl>`+(c.on?`<button class="btn" id="wd">Withdraw, as the customer</button>`:`<ol class="steps"><li>${c.a} stopped using the data, ${dt(c.at)}</li>${c.n?`<li>TrustDesk recorded it <span class="seal">Seal ${c.n}</span></li>`:'<li class="wait">Saved in '+c.a+' and waiting for TrustDesk to wake. It keeps trying until it gets a receipt.</li>'}</ol>`)}
+function log(){let p='0'.repeat(64),bad=null;for(const e of L){if(e.p!==p||sha(e.p+body(e))!==e.h){bad=e.n;break}p=e.h}
+ head('Every entry is sealed to the one before it.','Change an old entry and the seals stop matching from that point.');
+ $('#verdict').textContent=bad?`Entry ${bad} was changed after it was sealed. Nothing from ${bad} onwards can be trusted.`:`All ${L.length} entries match their seals.`;
+ $('#entries').innerHTML=[...L].reverse().map(e=>`<div class="entry ${bad&&e.n>=bad?'bad':''}"><div><span class="seal">${e.n}</span></div><div>${e.x}<div class="small">${e.w}, ${dt(e.t)}</div></div><div class="h">Seal check ${e.h.slice(0,16)}</div></div>`).join('')}
+function trust(){$('#pub').innerHTML=`<h1 style="padding-top:26px">Nilgiri Parcel Works</h1><p style="max-width:60ch">We deliver parcels across the Nilgiris. This page says what we know about you, why, and how to make us stop.</p>
+<h2>What we keep</h2><table class="reg stack"><thead><tr><th>Information</th><th>Why</th><th>Kept for</th></tr></thead><tbody>${[['Name, address, phone','To deliver your parcel','1 year after delivery'],['Delivery photo','To settle disputes','1 year after delivery'],['Email','Offers, only if you agreed','Until you withdraw']].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<h2>Who helps us</h2><p>Tern Hosting stores our records in Mumbai. Palm Courier delivers beyond Ooty; its security review is <b>in progress</b>.</p>
+<h2>Ask about your data</h2><form id="ask" novalidate><label class="f">What would you like?<select class="t" id="ak"><option>See my data</option><option>Correct my data</option><option>Erase my data</option><option>Stop using my data</option><option>Make a complaint</option></select></label><label class="f">Your email<input class="t" type="email" id="ae" autocomplete="email"></label><p class="err" id="aerr" role="alert"></p><button class="btn" style="justify-self:start">Send request</button></form><div id="aok" role="status"></div>
+<h2>Contact</h2><p>Farida Noor, privacy lead. If our answer does not help, you can complain to the Data Protection Board of India.</p><p class="small" style="margin-top:26px">Written by Nilgiri Parcel Works and last reviewed on 1 June 2027. TrustDesk hosts this page and has not checked or certified the company.</p>`}
+let cur='desk';const V={desk,breach,consent,log,trust};
+function go(v){cur=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#rackw').hidden=v!=='desk';$('#head').hidden=v==='trust';$('.board').style.paddingBottom=v==='trust'?'16px':0;document.querySelector('main').style.cssText=v==='trust'?'background:#fff;padding-top:0':'';V[v]();scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go)go(d.go);else if(d.take){J[d.take].by='You';write('You','Took the job: '+J[d.take].t);desk()}else if(d.back){J[d.back].by=null;write('You','Put back the job: '+J[d.back].t);desk()}
+ else if(d.sent){const x=DU[d.sent];x.at=now();x.n=write('You','Breach 31, sent: '+x.t);breach(+d.sent)}else if(d.c){cc=+d.c;consent()}
+ else if(b.id==='wd'){const c=C[cc];c.on=0;c.at=now();if(!$('#sleep').checked)c.n=write('System','Recorded consent withdrawal from '+c.a);consent()}
+ else if(b.id==='tamper'){L[3].x='Opened breach 31: laptop briefly misplaced';log()}else if(b.id==='undo'){L[3].x='Opened breach 31: laptop missing from the Coonoor depot';log()}});
+$('#sleep').onchange=()=>{if(!$('#sleep').checked)C.forEach(c=>{if(!c.on&&!c.n)c.n=write('System','Recorded consent withdrawal from '+c.a)});consent()};
+$('#aw').onchange=e=>{const t=Date.parse(e.target.value+':00+05:30');if(isNaN(t)||t>now()){$('#awe').textContent=isNaN(t)?'Enter a date and time.':'This time is in the future.';e.target.setAttribute('aria-invalid','true');return}$('#awe').textContent='';e.target.removeAttribute('aria-invalid');if(t!==aware){aware=t;write('You','Breach 31, noticed time changed to '+dt(t))}breach()};
+document.addEventListener('submit',e=>{e.preventDefault();const v=$('#ae').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){$('#aerr').textContent='Enter an email address so we can reply, like name@example.com.';return}$('#ask').hidden=true;const k=$('#ak').value,t=now(),lim=k==='Make a complaint'?90:30;write('Public page','New request: '+k);$('#aok').innerHTML=`<p style="margin-top:12px"><b>Request received.</b> We will reply by ${day(t+lim*D)}. Next, you would confirm your email so nobody can ask in your name.</p>`});
+setInterval(()=>{if(cur==='breach'&&!document.activeElement.closest('#duties'))breach();else document.querySelectorAll('[data-due]').forEach(x=>x.textContent=label(J[x.dataset.due]))},1000);
+go('desk');
+</script></body></html>
