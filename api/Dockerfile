@@ -8,4 +8,5 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /api .
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /api /api
 EXPOSE 8080
+USER nonroot
 ENTRYPOINT ["/api"]
