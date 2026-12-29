@@ -1,0 +1,30 @@
+# New versions wait 7 days, in case a release is malicious or broken. Major versions are upgraded by hand.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /api
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { go: { patterns: ['*'] } }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { npm: { patterns: ['*'] } }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: docker
+    directory: /api
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

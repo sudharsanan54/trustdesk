@@ -1,0 +1,18 @@
+# Free plan only. Deploys after the GitHub checks pass.
+services:
+  - type: web
+    name: trustdesk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: api
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      # Pasted by hand in Render. Never committed.
+      - key: DATABASE_OWNER_URL
+        sync: false
+      - key: DATABASE_CA_CERT
+        sync: false
+      - key: DATABASE_APP_PASSWORD
+        generateValue: true
