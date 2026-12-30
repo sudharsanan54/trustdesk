@@ -32,4 +32,5 @@ Consent records, supplier security checks, data breaches and an AI tool register
 - `cf` has replaced Wrangler. Settings are in `web/cloudflare.config.ts`; don't add a `wrangler.jsonc`
 - React Router's `ssr` must stay `true` for the Cloudflare plugin. New public pages go in `prerender` in `web/react-router.config.ts`
 - `npm run typecheck` needs a build first, which writes the Worker's types
+- Supabase's pooler remembers sign-in details for a moment. Reset the API user's password only when it has changed, or the next sign-in fails
 - Supabase's pooler needs user names like `trustdesk_app.project`. `appURL` keeps the ending

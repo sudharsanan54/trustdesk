@@ -132,6 +132,28 @@ func TestMigrateTwiceAtOnceAndAgain(t *testing.T) {
 	}
 }
 
+func TestPasswordIsOnlyResetWhenItChanges(t *testing.T) {
+	owner := newDatabase(t)
+	admin := open(t, os.Getenv("TEST_DATABASE_URL"))
+	stored := func(password string) (secret string) {
+		t.Helper()
+		if _, err := migrate(t.Context(), owner, password); err != nil {
+			t.Fatal(err)
+		}
+		if err := admin.QueryRow(t.Context(), "select rolpassword from pg_authid where rolname = $1", appRole).Scan(&secret); err != nil {
+			t.Fatal(err)
+		}
+		return secret
+	}
+	first := stored(testPassword)
+	if stored(testPassword) != first {
+		t.Error("an unchanged password was reset, which makes the pooler refuse the next sign-in")
+	}
+	if stored(testPassword+"-new") == first {
+		t.Error("a new password was not applied")
+	}
+}
+
 func TestStartRefusesThePrivilegedUser(t *testing.T) {
 	if err := checkRole(t.Context(), open(t, newDatabase(t))); err == nil {
 		t.Error("the owner was accepted")
