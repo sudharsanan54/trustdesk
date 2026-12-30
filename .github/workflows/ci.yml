@@ -89,9 +89,8 @@ jobs:
       - name: Code scan
         run: docker run --rm -v "$PWD:/src" semgrep/semgrep:1.190.0 semgrep scan --config p/default --error --metrics off --exclude .claude --exclude preview
 
-  # Runs only once the repository variable API_ORIGIN holds the API's checked address.
   deploy-site:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.API_ORIGIN != ''
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: [api, web, security]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -110,8 +109,6 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-        env:
-          API_ORIGIN: ${{ vars.API_ORIGIN }}
       - run: npx cf deploy --prebuilt
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
