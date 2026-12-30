@@ -29,6 +29,10 @@ func migrate(ctx context.Context, ownerURL, appPassword string) (string, error) 
 	if len(appPassword) < 24 {
 		return "", errors.New("DATABASE_APP_PASSWORD must have at least 24 characters")
 	}
+	address, err := appURL(ownerURL, appPassword)
+	if err != nil {
+		return "", err
+	}
 	config, err := connectionConfig(ownerURL)
 	if err != nil {
 		return "", err
@@ -44,15 +48,38 @@ func migrate(ctx context.Context, ownerURL, appPassword string) (string, error) 
 		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock($1)", migrationLock); err != nil {
 			return err
 		}
-		if err := setAppRole(ctx, tx, appPassword); err != nil {
-			return err
+		// Resetting a working password would make Supabase's pooler refuse the next sign-in.
+		if !canSignIn(ctx, address) {
+			if err := setAppRole(ctx, tx, appPassword); err != nil {
+				return err
+			}
 		}
 		return applyMigrations(ctx, tx)
 	})
 	if err != nil {
 		return "", fmt.Errorf("migration: %w", err)
 	}
-	return appURL(ownerURL, appPassword)
+	// The pooler can remember an old password for a moment.
+	for range 10 {
+		if canSignIn(ctx, address) {
+			return address, nil
+		}
+		time.Sleep(time.Second)
+	}
+	return "", errors.New("the restricted user cannot sign in")
+}
+
+func canSignIn(ctx context.Context, address string) bool {
+	config, err := connectionConfig(address)
+	if err != nil {
+		return false
+	}
+	conn, err := pgx.ConnectConfig(ctx, config)
+	if err != nil {
+		return false
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	return conn.Ping(ctx) == nil // The pooler only reaches the database on the first query.
 }
 
 func setAppRole(ctx context.Context, tx pgx.Tx, password string) error {

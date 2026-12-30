@@ -2,7 +2,7 @@
 
 | What | Address |
 | --- | --- |
-| Site | Not live yet |
+| Site | https://trustdesk.sudharsanan.workers.dev |
 | API | https://trustdesk-api-uq2f.onrender.com |
 | Database | Supabase project `trustdesk`, Singapore, Postgres 17 |
 
@@ -12,9 +12,9 @@
 2. In the database settings, reset the database password to a long one with only letters and numbers, and download the SSL certificate. Then open **Connect** and copy the **session pooler** address (port 5432). Put the password in it and add `?sslmode=require` to the end.
 3. **API.** In Render, give access to this repository only. Choose **New**, then **Blueprint**, and pick it. Paste the address as `DATABASE_OWNER_URL` and the certificate's text as `DATABASE_CA_CERT`.
 4. Copy the API's real address from its Render page and open `/api/v1/status` there. It must say `ready`. Then put the address in `web/cloudflare.config.ts`.
-5. **Site.** In Cloudflare, create an API token that can only edit Workers. The account's `workers.dev` name is shared with other projects, so never change it.
+5. **Site.** In Cloudflare, create an empty Worker named `trustdesk`, because only an account-wide admin token can create one. Then create an account API token with the Workers **Editor** role for that Worker only, so it can't change other projects. The account's `workers.dev` name is shared with other projects, so never change it.
 6. In GitHub, open **Settings**, **Secrets and variables**, **Actions**. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-7. Run the **Checks** workflow on `main` again. It deploys the site.
+7. Merge to `main`, or re-run the failed `deploy-site` job. It deploys the site.
 8. Run the browser journey: in `web/`, `SITE_URL=https://the-address npm run e2e`. Then fill in the table above.
 
 ## Deploy
@@ -38,4 +38,5 @@ Merge to `main`. Once the checks pass, Render updates the API and GitHub updates
 | --- | --- |
 | Status stays on "waking up" | Render logs, and whether `API_ORIGIN` in `web/cloudflare.config.ts` is still the right address |
 | Status is 503 with "database" in the text | Whether Supabase has paused the project. Restore it there |
+| Deploy says "No access to the specified resource" | The Cloudflare token's role and Worker, and the account ID |
 | API stops at start | The `reason` in Render's log |

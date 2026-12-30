@@ -2,7 +2,9 @@
 
 TrustDesk keeps a company's consent records, supplier security checks, data breaches and AI tool register in one place.
 
-**Status:** being built, and not live yet. The foundation is in place: the site, the API and its restricted database user. There are no accounts or records. See the [design](docs/design.md) and its [clickable preview](preview/trustdesk-preview.html) (download it and open it in a browser). Companies and people in it are invented.
+**Live:** https://trustdesk.sudharsanan.workers.dev
+
+**Status:** being built. The foundation is in place: the site, the API and its restricted database user. There are no accounts or records. See the [design](docs/design.md) and its [clickable preview](preview/trustdesk-preview.html) (download it and open it in a browser). Companies and people in it are invented.
 
 TrustDesk is a record-keeping tool. It is not a registered Consent Manager and does not give legal advice. Its legal facts have not yet been checked against the official Gazette.
 
