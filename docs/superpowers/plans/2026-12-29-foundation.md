@@ -55,7 +55,7 @@
 - Files: `.github/`, `api/Dockerfile`, `api/compose.yaml`, `render.yaml`, project documents
 - [x] All checks pass on GitHub
 - [x] Supabase project created, after asking the owner again
-- [ ] API live on Render, real address checked and set
+- [x] API live on Render, real address checked and set
 - [ ] Site live on Cloudflare and passing the same browser journey
 
 ## Not in this slice

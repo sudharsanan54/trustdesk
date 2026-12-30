@@ -10,8 +10,10 @@ export default defineConfig({
     // Only addresses that match no file reach the Worker, and /api always does.
     assets: { runWorkerFirst: ['/api', '/api/*'] },
     env: {
-      // The API's real address on Render. Check it in Render first: a plain name may be a stranger's.
-      API_ORIGIN: bindings.text(process.env.API_ORIGIN ?? ''),
+      // Render added the ending. The plain name may be a stranger's, so never use it.
+      API_ORIGIN: bindings.text(
+        process.env.API_ORIGIN ?? 'https://trustdesk-api-uq2f.onrender.com',
+      ),
     },
     workersDev: true,
     previewUrls: false,
