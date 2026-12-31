@@ -52,7 +52,7 @@ test('sign in, set up two steps, create a company, sign out and back in', async 
   await expect(heading(page)).toHaveText('Set up two-step verification');
   await page.getByRole('button', { name: 'I have an app, continue' }).click();
   await expect(page.getByRole('img')).toBeVisible();
-  await expect(page.getByText('JBSW Y3DP')).toBeVisible();
+  await expect(page.getByText('ABCD EFGH')).toBeVisible();
   await looksRight(page);
   await page.getByLabel('6-number code').fill('999999');
   await page.getByRole('button', { name: 'Check code' }).click();

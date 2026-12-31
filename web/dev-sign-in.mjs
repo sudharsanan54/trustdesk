@@ -88,7 +88,7 @@ createServer(async (request, response) => {
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1z"/></svg>';
     return send(200, {
       id: factor.id,
-      totp: { qr_code: picture, secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' },
+      totp: { qr_code: picture, secret: 'ABCDEFGH'.repeat(4) },
     });
   }
   const [, id, action] = /^\/factors\/([^/]+)(?:\/(\w+))?$/.exec(url.pathname) ?? [];
