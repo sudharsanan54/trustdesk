@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -19,11 +18,6 @@ type company struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Role string `json:"role"`
-}
-
-type companyDetail struct {
-	company
-	CreatedAt time.Time `json:"createdAt"`
 }
 
 // asUser runs work in one transaction that Postgres knows belongs to this person.
@@ -115,16 +109,16 @@ func companyRoutes(mux *http.ServeMux, pool *pgxpool.Pool, signedIn func(http.Ha
 	})
 }
 
-func findCompany(ctx context.Context, pool *pgxpool.Pool, person, id string) (companyDetail, error) {
-	var found companyDetail
+func findCompany(ctx context.Context, pool *pgxpool.Pool, person, id string) (company, error) {
+	var found company
 	if !uuidPattern.MatchString(id) {
 		return found, pgx.ErrNoRows
 	}
 	err := asUser(ctx, pool, person, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			select c.id::text, c.name, m.role, c.created_at from app.companies c
+			select c.id::text, c.name, m.role from app.companies c
 			join app.memberships m on m.company_id = c.id and m.user_id = $1
-			where c.id = $2`, person, id).Scan(&found.ID, &found.Name, &found.Role, &found.CreatedAt)
+			where c.id = $2`, person, id).Scan(&found.ID, &found.Name, &found.Role)
 	})
 	return found, err
 }
@@ -135,7 +129,7 @@ func checkName(name string) string {
 		return "Enter the company's name."
 	case length > 100:
 		return "Use 100 characters or fewer."
-	case !utf8.ValidString(name) || strings.ContainsFunc(name, unicode.IsControl):
+	case strings.ContainsFunc(name, unicode.IsControl):
 		return "Remove the characters that can't be shown."
 	}
 	return ""

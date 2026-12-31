@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -39,7 +40,7 @@ func migrate(ctx context.Context, ownerURL, appPassword string) (string, error) 
 	}
 	conn, err := pgx.ConnectConfig(ctx, config)
 	if err != nil {
-		return "", errors.New("could not connect as the database owner")
+		return "", fmt.Errorf("could not connect as the database owner: %s", kindOf(err))
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
 
@@ -49,7 +50,7 @@ func migrate(ctx context.Context, ownerURL, appPassword string) (string, error) 
 			return err
 		}
 		// Resetting a working password would make Supabase's pooler refuse the next sign-in.
-		if !canSignIn(ctx, address) {
+		if trySignIn(ctx, address) != nil {
 			if err := setAppRole(ctx, tx, appPassword); err != nil {
 				return err
 			}
@@ -61,25 +62,25 @@ func migrate(ctx context.Context, ownerURL, appPassword string) (string, error) 
 	}
 	// The pooler can remember an old password for a moment.
 	for range 10 {
-		if canSignIn(ctx, address) {
+		if err = trySignIn(ctx, address); err == nil {
 			return address, nil
 		}
 		time.Sleep(time.Second)
 	}
-	return "", errors.New("the restricted user cannot sign in")
+	return "", fmt.Errorf("the restricted user cannot sign in: %s", kindOf(err))
 }
 
-func canSignIn(ctx context.Context, address string) bool {
+func trySignIn(ctx context.Context, address string) error {
 	config, err := connectionConfig(address)
 	if err != nil {
-		return false
+		return err
 	}
 	conn, err := pgx.ConnectConfig(ctx, config)
 	if err != nil {
-		return false
+		return err
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	return conn.Ping(ctx) == nil // The pooler only reaches the database on the first query.
+	return conn.Ping(ctx) // The pooler only reaches the database on the first query.
 }
 
 func setAppRole(ctx context.Context, tx pgx.Tx, password string) error {
@@ -98,7 +99,7 @@ func setAppRole(ctx context.Context, tx pgx.Tx, password string) error {
 		return err
 	}
 	if _, err := tx.Exec(ctx, statement); err != nil {
-		return errors.New("could not set up the restricted user") // The original error may quote the password.
+		return fmt.Errorf("could not set up the restricted user: %s", kindOf(err)) // The original error may quote the password.
 	}
 	return nil
 }
@@ -172,7 +173,7 @@ func verifyRemote(config *pgx.ConnConfig) error {
 	config.TLSConfig.VerifyConnection = nil
 	config.TLSConfig.ServerName = config.Host
 	config.Fallbacks = nil // Never fall back to an unencrypted connection.
-	if pem := databaseCA(); pem != "" {
+	if pem := os.Getenv("DATABASE_CA_CERT"); pem != "" {
 		roots := x509.NewCertPool()
 		if !roots.AppendCertsFromPEM([]byte(pem)) {
 			return errors.New("DATABASE_CA_CERT is not a certificate")
@@ -209,7 +210,7 @@ func checkRole(ctx context.Context, pool *pgxpool.Pool) error {
 			or exists (select from pg_class where relowner = r.oid)
 		from pg_roles r where rolname = current_user`).Scan(&name, &privileged)
 	if err != nil {
-		return errors.New("could not check the database user")
+		return fmt.Errorf("could not check the database user: %s", kindOf(err))
 	}
 	if name != appRole || privileged {
 		return errors.New("the API must use the restricted database user")

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -202,5 +203,53 @@ func TestLimitIsPerPerson(t *testing.T) {
 	}
 	if !limit.allow("b") {
 		t.Error("one person used up another's limit")
+	}
+}
+
+func TestAVisitorWhoLeavesDoesNotBlockTheNext(t *testing.T) {
+	s := newSigner(t)
+	handler := requireUser(s.URL)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	left, leave := context.WithCancel(t.Context())
+	leave()
+	r := httptest.NewRequest("GET", "/", nil).WithContext(left)
+	r.Header.Set("Authorization", "Bearer "+s.token(t, testUser))
+	handler.ServeHTTP(httptest.NewRecorder(), r)
+	if w := ask(handler, s.token(t, testUser)); w.Code != http.StatusOK {
+		t.Errorf("the next visitor got %d", w.Code)
+	}
+}
+
+func TestSlowSupabaseDoesNotDelayKnownKeys(t *testing.T) {
+	s := newSigner(t)
+	keys := &signingKeys{url: s.URL + "/.well-known/jwks.json"}
+	if _, err := keys.get("key-1"); err != nil {
+		t.Fatal(err)
+	}
+	release, asked := make(chan struct{}), make(chan struct{}, 1)
+	slow := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		asked <- struct{}{}
+		<-release
+	}))
+	defer slow.Close()
+	defer close(release)
+	keys.url, keys.tried, keys.fetched = slow.URL, time.Time{}, time.Now().Add(-keysFreshFor-time.Minute)
+
+	answered := make(chan error, 2)
+	go func() {
+		for range 2 {
+			_, err := keys.get("key-1")
+			answered <- err
+		}
+	}()
+	<-asked // The refresh is running, and stuck.
+	for range 2 {
+		select {
+		case err := <-answered:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("a visitor had to wait for Supabase")
+		}
 	}
 }

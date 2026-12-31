@@ -58,7 +58,10 @@ export function readClaims(access: string): Claims | undefined {
   }
 }
 
-export function askAuth(
+/** Supabase no longer accepts this session: it was ended elsewhere, or the person was removed. */
+export class SessionEnded extends Error {}
+
+export async function askAuth(
   env: AuthEnv,
   path: string,
   init: { method?: string; body?: unknown; access?: string } = {},
@@ -68,12 +71,14 @@ export function askAuth(
     'content-type': 'application/json',
   };
   if (init.access) headers.authorization = `Bearer ${init.access}`;
-  return fetch(env.AUTH_URL + path, {
+  const response = await fetch(env.AUTH_URL + path, {
     method: init.method ?? (init.body ? 'POST' : 'GET'),
     headers,
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(10_000),
   });
+  if (init.access && [401, 403].includes(response.status)) throw new SessionEnded();
+  return response;
 }
 
 export async function readNewTokens(response: Response): Promise<Tokens> {

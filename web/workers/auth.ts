@@ -10,6 +10,7 @@ import {
   readNewTokens,
   saveSession,
   type Session,
+  SessionEnded,
 } from './session.ts';
 
 const SIGN_IN = '__Host-sign-in';
@@ -134,7 +135,8 @@ async function describe(request: Request, env: AuthEnv): Promise<Response> {
     const factors = await listFactors(env, session.tokens.access);
     const step = factors.some((factor) => factor.status === 'verified') ? 'code' : 'set-up';
     return answer({ step, name, email }, session.setCookie);
-  } catch {
+  } catch (error) {
+    if (error instanceof SessionEnded) return answer({ step: 'sign-in' }, endSession());
     return withCookie(problem(503, NO_ANSWER), session.setCookie);
   }
 }
@@ -150,7 +152,10 @@ async function withSession(
     return withCookie(problem(401, 'Sign in to continue.'), session.setCookie);
   try {
     return withCookie(await work(request, env, session), session.setCookie);
-  } catch {
+  } catch (error) {
+    if (error instanceof SessionEnded) {
+      return withCookie(problem(401, 'Your sign-in has ended. Sign in again.'), endSession());
+    }
     return withCookie(problem(503, NO_ANSWER), session.setCookie);
   }
 }

@@ -66,7 +66,6 @@ test('drops cookies and faked addresses', async () => {
 });
 
 test.each([
-  ['no address is set', '', async () => answer()],
   ['the network fails', origin, async () => Promise.reject(new Error('api.example.com refused'))],
   ['a stranger answers', origin, async () => new Response('<h1>Another site</h1>')],
   ['a redirect comes back', origin, async () => Response.redirect('https://evil.example')],

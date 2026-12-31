@@ -66,7 +66,7 @@ func protect(next http.Handler) http.Handler {
 					panic(reason)
 				}
 				// The reason may hold personal data, so only its kind is logged.
-				slog.Error("panic", "kind", typeName(reason))
+				slog.Error("panic", "kind", kindOf(reason))
 				writeProblem(w, r, http.StatusInternalServerError, "Something went wrong on our side. Try again.", nil)
 			}
 		}()
@@ -78,7 +78,7 @@ func protect(next http.Handler) http.Handler {
 func writeProblem(w http.ResponseWriter, r *http.Request, status int, detail string, cause error) {
 	reference := rand.Text()[:10]
 	if status >= 500 {
-		slog.Error("request failed", "reference", reference, "method", r.Method, "status", status, "kind", typeName(cause))
+		slog.Error("request failed", "reference", reference, "method", r.Method, "status", status, "kind", kindOf(cause))
 	}
 	writeJSON(w, status, "application/problem+json", problem{http.StatusText(status), status, detail, reference, nil})
 }

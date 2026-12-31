@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { safePath } from '../app/paths.ts';
+import { api } from './api.ts';
 import { auth } from './auth.ts';
 import type { Env } from './env.ts';
 import { refuse } from './guard.ts';
@@ -128,6 +129,37 @@ test('an ending session is renewed once and saved', async () => {
   expect(session).toMatchObject({ state: 'open', claims: { aal: 'aal2' } });
   expect('setCookie' in session && session.setCookie).toContain('__Host-session=refresh-2~');
 });
+
+test('a session renewed during an API request is used and saved', async () => {
+  const renewed = token({ aal: 'aal2' });
+  const asked = supabase(
+    Response.json({ access_token: renewed, refresh_token: 'refresh-2' }),
+    Response.json({ companies: [] }, { headers: { 'x-trustdesk-api': '1' } }),
+  );
+  const request = get('/api/v1/me', sessionCookie({ exp: 1 }));
+  const response = await api(request, { ...env, API_ORIGIN: 'https://api.example' }, '/api/v1/me');
+  expect(new Headers(asked.mock.calls[1][1]!.headers).get('authorization')).toBe(
+    `Bearer ${renewed}`,
+  );
+  expect(response.headers.get('set-cookie')).toContain(`__Host-session=refresh-2~${renewed}`);
+  expect(await response.json()).toEqual({ companies: [] });
+});
+
+test.each([401, 403])(
+  'a session Supabase ended (%s) leads to sign-in, not an outage',
+  async (status) => {
+    supabase(Response.json({}, { status }), Response.json({}, { status }));
+    const page = await auth(get('/auth/session', sessionCookie()), env);
+    expect(await page.json()).toEqual({ step: 'sign-in' });
+    expect(page.headers.get('set-cookie')).toBe(cookie('__Host-session', '', 0));
+    const change = await auth(
+      post('/auth/two-step/check', sessionCookie(), { code: '123456' }),
+      env,
+    );
+    expect(change.status).toBe(401);
+    expect(change.headers.get('set-cookie')).toBe(cookie('__Host-session', '', 0));
+  },
+);
 
 test.each([
   ['refused', Response.json({}, { status: 400 }), 'none'],

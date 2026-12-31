@@ -1,10 +1,8 @@
 import { createRequestHandler } from 'react-router';
-import { forward } from './api.ts';
+import { api } from './api.ts';
 import { auth } from './auth.ts';
 import type { Env } from './env.ts';
 import { refuse } from './guard.ts';
-import { problem } from './problem.ts';
-import { openSession } from './session.ts';
 
 const renderPage = createRequestHandler(
   () => import('virtual:react-router/server-build'),
@@ -32,17 +30,3 @@ export default {
     return response;
   },
 };
-
-async function api(request: Request, env: Env, pathname: string): Promise<Response> {
-  if (pathname === '/api/v1/status') return forward(request, env.API_ORIGIN);
-  const session = await openSession(request, env);
-  if (session.state === 'unknown') {
-    return problem(503, 'The sign-in service is not answering. Try again in a minute.');
-  }
-  const access = session.state === 'open' ? session.tokens.access : undefined;
-  const response = await forward(request, env.API_ORIGIN, access);
-  if (!session.setCookie) return response;
-  const renewed = new Response(response.body, response);
-  renewed.headers.set('set-cookie', session.setCookie);
-  return renewed;
-}

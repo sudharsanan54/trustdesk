@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -35,35 +36,59 @@ func currentUser(r *http.Request) user { return r.Context().Value(userKey{}).(us
 
 // signingKeys holds Supabase's public keys.
 type signingKeys struct {
-	url     string
+	url string
+
+	downloading sync.Mutex // One download at a time. Also guards tried.
+	tried       time.Time
+
 	mu      sync.Mutex
 	set     jwk.Set
 	fetched time.Time
-	tried   time.Time
 }
 
-// get fetches again when the keys are old, or when a token names a key we don't know.
-func (k *signingKeys) get(ctx context.Context, keyID string) (jwk.Set, error) {
+func (k *signingKeys) saved() (jwk.Set, time.Duration) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	known := false
-	if k.set != nil {
-		_, known = k.set.LookupKeyID(keyID)
-	}
-	fresh := known && time.Since(k.fetched) < keysFreshFor
-	// Made-up key names must not make us call Supabase every time.
-	if !fresh && time.Since(k.tried) > 10*time.Second {
-		k.tried = time.Now()
-		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		if set, err := jwk.Fetch(ctx, k.url); err == nil && set.Len() > 0 {
-			k.set, k.fetched = set, time.Now()
+	return k.set, time.Since(k.fetched)
+}
+
+// get only makes a visitor wait when there is no key for their token yet.
+func (k *signingKeys) get(keyID string) (jwk.Set, error) {
+	set, age := k.saved()
+	if set != nil && age < keysUsableFor {
+		if _, known := set.LookupKeyID(keyID); known {
+			if age > keysFreshFor {
+				go k.download()
+			}
+			return set, nil
 		}
 	}
-	if k.set == nil || time.Since(k.fetched) > keysUsableFor {
+	k.download()
+	if set, age = k.saved(); set == nil || age > keysUsableFor {
 		return nil, errNoKeys
 	}
-	return k.set, nil
+	return set, nil
+}
+
+// download is not tied to one visitor: others may be waiting for it when that visitor leaves.
+func (k *signingKeys) download() {
+	k.downloading.Lock()
+	defer k.downloading.Unlock()
+	// Someone else just did it. Made-up key names must not make us call Supabase every time.
+	if time.Since(k.tried) < 10*time.Second {
+		return
+	}
+	k.tried = time.Now()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	set, err := jwk.Fetch(ctx, k.url)
+	if err != nil || set.Len() == 0 {
+		slog.Error("signing keys not fetched", "kind", kindOf(err))
+		return
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.set, k.fetched = set, time.Now()
 }
 
 // requireUser lets a request through only with a token from our own Supabase project, after two-step verification.
@@ -77,7 +102,7 @@ func requireUser(issuer string) func(http.Handler) http.Handler {
 				writeProblem(w, r, http.StatusUnauthorized, "Sign in to continue.", nil)
 				return
 			}
-			person, err := checkToken(r.Context(), keys, issuer, raw)
+			person, err := checkToken(keys, issuer, raw)
 			if errors.Is(err, errNoKeys) {
 				writeProblem(w, r, http.StatusServiceUnavailable, "We can't check sign-ins right now. Try again in a minute.", err)
 				return
@@ -106,8 +131,8 @@ func keyID(raw string) string {
 	return id
 }
 
-func checkToken(ctx context.Context, keys *signingKeys, issuer, raw string) (user, error) {
-	set, err := keys.get(ctx, keyID(raw))
+func checkToken(keys *signingKeys, issuer, raw string) (user, error) {
+	set, err := keys.get(keyID(raw))
 	if err != nil {
 		return user{}, err
 	}
