@@ -63,8 +63,8 @@ export default function Home() {
         <section>
           <h2>Still being built</h2>
           <p>
-            You can’t sign up yet. When you can, use invented data only: this is a demonstration,
-            not a place for real records.
+            You can sign in and create a company, but it can’t hold records yet. Use invented data
+            only: this is a demonstration, not a place for real records.
           </p>
         </section>
       </div>

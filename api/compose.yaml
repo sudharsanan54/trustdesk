@@ -11,11 +11,23 @@ services:
       interval: 2s
       retries: 30
     security_opt: ['no-new-privileges:true']
+  # Stands in for Google and Supabase sign-in. The code is always 123456.
+  sign-in:
+    image: node:22-alpine
+    command: node /dev-sign-in.mjs
+    environment:
+      ISSUER: http://sign-in:9998
+    volumes: ['../web/dev-sign-in.mjs:/dev-sign-in.mjs:ro']
+    ports: ['127.0.0.1:9998:9998']
+    read_only: true
+    security_opt: ['no-new-privileges:true']
   api:
     build: .
     depends_on:
       db: { condition: service_healthy }
+      sign-in: { condition: service_started }
     environment:
+      AUTH_ISSUER: http://sign-in:9998
       DATABASE_OWNER_URL: postgres://postgres:local-only-owner@db:5432/postgres?sslmode=disable
       DATABASE_APP_PASSWORD: local-only-app-password-123
     ports: ['127.0.0.1:8080:8080']

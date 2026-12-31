@@ -13,7 +13,7 @@ test('keeps the path, query, method and body', async () => {
     method: 'POST',
     body: '{"a":1}',
   });
-  const response = await forward(request, origin, fetcher);
+  const response = await forward(request, origin, undefined, fetcher);
 
   const [url, init] = fetcher.mock.calls[0];
   expect(String(url)).toBe('https://api.example.com/api/v1/things?page=2');
@@ -24,14 +24,43 @@ test('keeps the path, query, method and body', async () => {
 
 test('a path can never change the server', async () => {
   const fetcher = vi.fn<typeof fetch>(async () => answer());
-  await forward(new Request('https://site.example//evil.example/api/v1'), origin, fetcher);
+  await forward(
+    new Request('https://site.example//evil.example/api/v1'),
+    origin,
+    undefined,
+    fetcher,
+  );
   expect(new URL(String(fetcher.mock.calls[0][0])).host).toBe('api.example.com');
+});
+
+test('sends the session as a token, never one the caller chose', async () => {
+  const fetcher = vi.fn<typeof fetch>(async () => answer());
+  const headers = { authorization: 'Bearer chosen' };
+  await forward(
+    new Request('https://site.example/api/v1/me', { headers }),
+    origin,
+    'real',
+    fetcher,
+  );
+  expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('authorization')).toBe('Bearer real');
+  await forward(
+    new Request('https://site.example/api/v1/me', { headers }),
+    origin,
+    undefined,
+    fetcher,
+  );
+  expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('authorization')).toBeNull();
 });
 
 test('drops cookies and faked addresses', async () => {
   const fetcher = vi.fn<typeof fetch>(async () => answer());
   const headers = { cookie: 'session=1', 'x-forwarded-for': '1.2.3.4', accept: 'application/json' };
-  await forward(new Request('https://site.example/api/v1/status', { headers }), origin, fetcher);
+  await forward(
+    new Request('https://site.example/api/v1/status', { headers }),
+    origin,
+    undefined,
+    fetcher,
+  );
   const sent = new Headers(fetcher.mock.calls[0][1]?.headers);
   expect([...sent.keys()]).toEqual(['accept']);
 });
@@ -46,6 +75,7 @@ test.each([
   const response = await forward(
     new Request('https://site.example/api/v1/status'),
     address,
+    undefined,
     fetcher,
   );
   expect(response.status).toBe(503);
