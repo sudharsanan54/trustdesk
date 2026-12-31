@@ -10,14 +10,15 @@ import (
 )
 
 type problem struct {
-	Title     string `json:"title"`
-	Status    int    `json:"status"`
-	Detail    string `json:"detail"`
-	Reference string `json:"reference"`
+	Title     string            `json:"title"`
+	Status    int               `json:"status"`
+	Detail    string            `json:"detail"`
+	Reference string            `json:"reference"`
+	Fields    map[string]string `json:"fields,omitempty"`
 }
 
-// newServer takes the database check as a function, so tests can make it fail.
-func newServer(ping func(context.Context) error) http.Handler {
+// newServer takes the database check as a function, so tests can make it fail. More routes come from add.
+func newServer(ping func(context.Context) error, add ...func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
 
 	// The host calls this often. It must not touch the database.
@@ -44,6 +45,9 @@ func newServer(ping func(context.Context) error) http.Handler {
 		writeProblem(w, r, http.StatusNotFound, "There is nothing at this address.", nil)
 	})
 
+	for _, routes := range add {
+		routes(mux)
+	}
 	return protect(mux)
 }
 
@@ -76,7 +80,14 @@ func writeProblem(w http.ResponseWriter, r *http.Request, status int, detail str
 	if status >= 500 {
 		slog.Error("request failed", "reference", reference, "method", r.Method, "status", status, "kind", typeName(cause))
 	}
-	writeJSON(w, status, "application/problem+json", problem{http.StatusText(status), status, detail, reference})
+	writeJSON(w, status, "application/problem+json", problem{http.StatusText(status), status, detail, reference, nil})
+}
+
+// writeFieldProblem says which field to fix, so the form can show the message beside it.
+func writeFieldProblem(w http.ResponseWriter, r *http.Request, field, message string) {
+	status := http.StatusUnprocessableEntity
+	writeJSON(w, status, "application/problem+json",
+		problem{http.StatusText(status), status, "Check the form and try again.", rand.Text()[:10], map[string]string{field: message}})
 }
 
 func writeJSON(w http.ResponseWriter, status int, contentType string, body any) {

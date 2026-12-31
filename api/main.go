@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -51,7 +52,10 @@ func run() error {
 	if err := checkRole(ctx, pool); err != nil {
 		return err
 	}
-	return serve(ctx, newServer(pool.Ping))
+	issuer := cmp.Or(os.Getenv("AUTH_ISSUER"), defaultIssuer)
+	return serve(ctx, newServer(pool.Ping, func(mux *http.ServeMux) {
+		companyRoutes(mux, pool, requireUser(issuer))
+	}))
 }
 
 // restartWithoutOwner replaces this process, so the owner's address is gone from its settings and memory.
