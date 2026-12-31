@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func call(t *testing.T, handler http.Handler, method, path string) (*httptest.ResponseRecorder, map[string]any) {
@@ -71,5 +74,15 @@ func TestAppEnvironmentDropsTheOwner(t *testing.T) {
 	got := strings.Join(appEnvironment([]string{"PORT=1", "DATABASE_OWNER_URL=owner", "DATABASE_APP_PASSWORD=p", "DATABASE_APP_URL=old"}, "new"), " ")
 	if got != "PORT=1 DATABASE_APP_URL=new" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestLogsNameTheDatabaseErrorButNotItsText(t *testing.T) {
+	refused := &pgconn.PgError{Code: "28P01", Message: "password authentication failed for customer@example.com"}
+	if got := kindOf(fmt.Errorf("outer: %w", refused)); got != "Postgres error 28P01" {
+		t.Errorf("got %q", got)
+	}
+	if got := kindOf(errors.New("customer@example.com")); strings.Contains(got, "customer") {
+		t.Errorf("the log would show %q", got)
 	}
 }

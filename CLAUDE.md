@@ -8,7 +8,7 @@ Consent records, supplier security checks, data breaches and an AI tool register
 - API tests, in `api/`: `TEST_DATABASE_URL=postgres://postgres:local-only-owner@localhost:54329/postgres go test -race ./...`. Without that setting the database tests are skipped, except on GitHub, where they fail
 - One test: add `-run TestRestrictedUser`
 - Site, in `web/`: `npm run dev`, `npm test`, `npm run format:fix`
-- Browser tests, in `web/`: `API_ORIGIN=http://localhost:8080 npm run build`, then `npm run e2e -- --trace off` with the API running
+- Browser tests, in `web/`: `API_ORIGIN=http://localhost:8080 AUTH_URL=http://localhost:9998 npm run build`, then `npm run e2e -- --trace off` with the compose services running
 - Against a live site: `SITE_URL=https://... npm run e2e`
 
 ## Rules
@@ -16,6 +16,12 @@ Consent records, supplier security checks, data breaches and an AI tool register
 - The API runs as `trustdesk_app`, which owns nothing and cannot bypass row rules. Never give it more rights to get past an error
 - Tables go in the `app` schema, never `public`. Every business table needs `company_id`, row level security and an explicit grant for `trustdesk_app`. Add-only tables get no update or delete grant
 - Migrations are numbered SQL files in `api/migrations`. Never edit one that has been released, and keep each working with the previous version of the code
+- Every `/api` address except status goes through `requireUser`, and every query through `asUser`, which tells Postgres who is asking for that transaction only. Another company's record answers 404
+- Tests in `companies_test.go` prove companies stay apart. Add every new address and table to them
+- `web/workers/auth.ts` runs the sign-in. Page scripts never see a token. `readClaims` does not check signatures, so use it only to choose what to show
+- A person's name comes from Google and can be changed there. Never decide access by it
+- Every change sent to the API carries an `Idempotency-Key`
+- `web/dev-sign-in.mjs` lets anyone in as anyone. It is only for local use and tests
 - Errors are Problem Details with a `reference`. Never return or log an error's own text if it could hold personal data or an address
 - `/healthz` must not touch the database
 - Public pages must not call the API: visitors would wake the server and use up hours shared with other projects. Never ping a service to keep it awake

@@ -26,6 +26,12 @@ Merge to `main`. Once the checks pass, Render updates the API and GitHub updates
 - **API:** in Render, open the service, choose an earlier deploy and select **Rollback**. This does not undo migrations.
 - **Site:** in Cloudflare, open the Worker, then **Deployments**, and roll back to an earlier version.
 
+## Google sign-in
+
+- **Google Cloud:** an OAuth client of type Web application. Its redirect address is `https://ksrklmsrkbuitvharsfz.supabase.co/auth/v1/callback`
+- **Supabase, Authentication:** Google on, with the client's ID and secret. Email off. Authenticator apps on. Site address `https://trustdesk.sudharsanan.workers.dev`, redirect address the same plus `/auth/callback`
+- **Someone lost their phone:** check who they are first, in person or by a call. Then open them under Authentication, Users, and remove the factor. They set it up again at the next sign-in
+
 ## Change a password
 
 - **Database owner:** reset it in Supabase, then update `DATABASE_OWNER_URL` in Render.

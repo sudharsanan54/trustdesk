@@ -4,7 +4,7 @@ TrustDesk keeps a company's consent records, supplier security checks, data brea
 
 **Live:** https://trustdesk.sudharsanan.workers.dev
 
-**Status:** being built. The foundation is in place: the site, the API and its restricted database user. There are no accounts or records. See the [design](docs/design.md) and its [clickable preview](preview/trustdesk-preview.html) (download it and open it in a browser). Companies and people in it are invented.
+**Status:** being built. People can sign in with Google and an authenticator app, and create a company. There are no records yet. See the [design](docs/design.md) and its [clickable preview](preview/trustdesk-preview.html) (download it and open it in a browser). Companies and people in it are invented.
 
 TrustDesk is a record-keeping tool. It is not a registered Consent Manager and does not give legal advice. Its legal facts have not yet been checked against the official Gazette.
 
@@ -12,7 +12,7 @@ TrustDesk is a record-keeping tool. It is not a registered Consent Manager and d
 
 You need [Docker](https://www.docker.com) and [Node.js](https://nodejs.org) 22.22 or later.
 
-Start the database and API:
+Start the database, the API and a stand-in for Google sign-in:
 
 ```sh
 docker compose -f api/compose.yaml up --build
@@ -23,10 +23,10 @@ In a second terminal, start the site:
 ```sh
 cd web
 npm ci
-API_ORIGIN=http://localhost:8080 npm run dev
+API_ORIGIN=http://localhost:8080 AUTH_URL=http://localhost:9998 npm run dev
 ```
 
-Open the address it prints. No keys or accounts are needed.
+Open the address it prints in Chrome or Edge. No keys or accounts are needed: "Continue with Google" signs you in as an invented person, and the code is always `123456`.
 
 ## How it fits together
 

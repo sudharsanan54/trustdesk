@@ -1,5 +1,8 @@
 import { createRequestHandler } from 'react-router';
-import { forward } from './api.ts';
+import { api } from './api.ts';
+import { auth } from './auth.ts';
+import type { Env } from './env.ts';
+import { refuse } from './guard.ts';
 
 const renderPage = createRequestHandler(
   () => import('virtual:react-router/server-build'),
@@ -7,10 +10,12 @@ const renderPage = createRequestHandler(
 );
 
 export default {
-  async fetch(request: Request, env: { API_ORIGIN: string }): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api' || pathname.startsWith('/api/'))
-      return forward(request, env.API_ORIGIN);
+    if (pathname.startsWith('/auth/')) return (await refuse(request, env)) ?? auth(request, env);
+    if (pathname === '/api' || pathname.startsWith('/api/')) {
+      return (await refuse(request, env)) ?? api(request, env, pathname);
+    }
 
     const page = await renderPage(request);
     // Files get these from public/_headers. Keep the two in step.

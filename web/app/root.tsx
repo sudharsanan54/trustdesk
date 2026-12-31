@@ -9,8 +9,10 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from 'react-router';
 import type { Route } from './+types/root';
+import { SignOut } from './account.tsx';
 import { Board } from './board.tsx';
 
 export const links: Route.LinksFunction = () => [
@@ -41,6 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Home
               </NavLink>
               <NavLink to="/status">Server status</NavLink>
+              <AccountLinks />
             </nav>
           </div>
         </header>
@@ -55,6 +58,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+/** Decided by the page's address, so public pages don't have to ask who is visiting. */
+function AccountLinks() {
+  const { pathname } = useLocation();
+  if (!pathname.startsWith('/companies')) return <NavLink to="/sign-in">Sign in</NavLink>;
+
+  return (
+    <>
+      <NavLink to="/companies">Your companies</NavLink>
+      <SignOut />
+    </>
   );
 }
 

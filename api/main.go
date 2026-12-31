@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -51,7 +54,10 @@ func run() error {
 	if err := checkRole(ctx, pool); err != nil {
 		return err
 	}
-	return serve(ctx, newServer(pool.Ping))
+	issuer := cmp.Or(os.Getenv("AUTH_ISSUER"), defaultIssuer)
+	return serve(ctx, newServer(pool.Ping, func(mux *http.ServeMux) {
+		companyRoutes(mux, pool, requireUser(issuer))
+	}))
 }
 
 // restartWithoutOwner replaces this process, so the owner's address is gone from its settings and memory.
@@ -73,10 +79,7 @@ func appEnvironment(current []string, appAddress string) []string {
 }
 
 func serve(ctx context.Context, handler http.Handler) error {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	port := cmp.Or(os.Getenv("PORT"), "8080")
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           handler,
@@ -103,6 +106,12 @@ func serve(ctx context.Context, handler http.Handler) error {
 	return nil
 }
 
-func databaseCA() string { return os.Getenv("DATABASE_CA_CERT") }
-
-func typeName(value any) string { return fmt.Sprintf("%T", value) }
+// kindOf describes an error for the log. Its text may hold personal data or an address, so that stays out.
+func kindOf(value any) string {
+	if err, ok := value.(error); ok {
+		if refused, ok := errors.AsType[*pgconn.PgError](err); ok {
+			return "Postgres error " + refused.Code
+		}
+	}
+	return fmt.Sprintf("%T", value)
+}
