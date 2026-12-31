@@ -153,7 +153,7 @@ Render, Singapore: Go 1.27 API in Docker
 GitHub Actions: checks, deployment, daily deadline run, daily seal copy
 ```
 
-- **Sign-in:** Supabase Auth with an authenticator app, which is [free on every plan](https://supabase.com/docs/guides/auth/auth-mfa/totp). The Worker keeps the session in secure cookies, so scripts on the page cannot read it
+- **Sign-in:** Google, through Supabase Auth, then a code from an authenticator app, which is [free on every plan](https://supabase.com/docs/guides/auth/auth-mfa/totp). The Worker keeps the session in secure cookies, so scripts on the page cannot read it
 - **The API checks** the token's signature, issuer, audience, expiry and that two-step verification was used
 - **Trust pages** stay up while the API sleeps because publishing saves a finished copy to Cloudflare
 - **The request form** is stored by the Worker if the API is asleep. The received time is when the person pressed Send
@@ -290,6 +290,8 @@ The log comes early because everything after it writes to it.
 - Fine for a portfolio and demo. Real companies would need an always-on server, paid backups, hosting in India and a legal review
 
 ## 13. Calls made in the design
+
+Changed on 31 December 2026: people sign in with Google instead of a password. Without a domain, Supabase only emails members of the owner's own Supabase team, so nobody else could confirm an address.
 
 All approved on 29 December 2026.
 
