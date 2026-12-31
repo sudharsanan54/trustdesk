@@ -148,3 +148,14 @@ test('a change sent from another site is refused', async ({ page, baseURL }) => 
   });
   expect(response.status()).toBe(403);
 });
+
+test('a sign-in the API refuses offers a way out, not a loop', async ({ page }) => {
+  await signIn(page, newPerson());
+  await expect(heading(page)).toContainText('Welcome');
+  await page.route('**/api/v1/me', (route) => route.fulfill({ status: 401, json: {} }));
+  await page.goto('/companies');
+  await expect(heading(page)).toHaveText('Your sign-in needs to start again.');
+  await looksRight(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(heading(page)).toHaveText(/Every privacy job/);
+});

@@ -1,3 +1,4 @@
+import { safePath } from '../app/paths.ts';
 import type { AuthEnv } from './env.ts';
 import { problem } from './problem.ts';
 import {
@@ -12,6 +13,7 @@ import {
 } from './session.ts';
 
 const SIGN_IN = '__Host-sign-in';
+const TWO_STEP_SECONDS = 12 * 60 * 60 - 60;
 const NO_ANSWER = 'The sign-in service is not answering. Try again in a minute.';
 
 /** Everything under /auth. It talks to Supabase directly, so it works while the API sleeps. */
@@ -39,14 +41,6 @@ function base64url(bytes: Uint8Array): string {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=/g, '');
-}
-
-/** Only a path on this site. Anything else could send people to a copy of it. */
-export function safePath(value: string | null): string {
-  const base = 'https://site.invalid';
-  if (!value?.startsWith('/') || value.startsWith('/auth/')) return '/companies';
-  const url = URL.canParse(value, base) ? new URL(value, base) : undefined;
-  return url?.origin === base ? url.pathname + url.search : '/companies';
 }
 
 async function startGoogle(url: URL, env: AuthEnv): Promise<Response> {
@@ -132,8 +126,10 @@ async function describe(request: Request, env: AuthEnv): Promise<Response> {
   const session = await openSession(request, env);
   if (session.state === 'unknown') return problem(503, NO_ANSWER);
   if (session.state === 'none') return answer({ step: 'sign-in' }, session.setCookie);
-  const { name, email, aal } = session.claims;
-  if (aal === 'aal2') return answer({ step: 'done', name, email }, session.setCookie);
+  const { name, email, aal, twoStepAt } = session.claims;
+  // The API stops accepting a code after 12 hours, so ask for the next one a little sooner.
+  const recent = Date.now() / 1000 - twoStepAt < TWO_STEP_SECONDS;
+  if (aal === 'aal2' && recent) return answer({ step: 'done', name, email }, session.setCookie);
   try {
     const factors = await listFactors(env, session.tokens.access);
     const step = factors.some((factor) => factor.status === 'verified') ? 'code' : 'set-up';

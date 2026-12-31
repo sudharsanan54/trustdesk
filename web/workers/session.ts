@@ -15,6 +15,8 @@ export interface Claims {
   exp: number;
   aal: string;
   name: string;
+  /** When the authenticator code was entered, in seconds. 0 if it wasn't. */
+  twoStepAt: number;
 }
 
 /** Scripts can't read this cookie. Lax, because Google sends the person back from another site. */
@@ -45,7 +47,12 @@ export function readClaims(access: string): Claims | undefined {
     const part = access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const bytes = Uint8Array.from(atob(part), (letter) => letter.charCodeAt(0));
     const claims = JSON.parse(new TextDecoder().decode(bytes));
-    return { ...claims, name: claims.user_metadata?.full_name || claims.email };
+    const methods: { method: string; timestamp: number }[] = claims.amr ?? [];
+    return {
+      ...claims,
+      name: claims.user_metadata?.full_name || claims.email,
+      twoStepAt: methods.find(({ method }) => method === 'totp')?.timestamp ?? 0,
+    };
   } catch {
     return undefined;
   }

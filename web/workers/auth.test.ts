@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { auth, safePath } from './auth.ts';
+import { safePath } from '../app/paths.ts';
+import { auth } from './auth.ts';
 import type { Env } from './env.ts';
 import { refuse } from './guard.ts';
 import { cookie, openSession, saveSession } from './session.ts';
@@ -46,7 +47,10 @@ test.each([
   ['//evil.example', '/companies'],
   ['/\\evil.example', '/companies'],
   ['/\t/evil.example', '/companies'],
+  ['/.//evil.example', '/companies'],
+  ['/x/..//evil.example', '/companies'],
   ['/auth/google', '/companies'],
+  ['/x/../auth/google', '/companies'],
 ])('after sign-in, %s leads to %s', (asked, expected) => {
   expect(safePath(asked)).toBe(expected);
 });
@@ -104,7 +108,14 @@ test('says which step comes next', async () => {
   expect(await step(sessionCookie(), Response.json({}))).toBe('set-up');
   expect(await step(sessionCookie(), factor('unverified'))).toBe('set-up');
   expect(await step(sessionCookie(), factor('verified'))).toBe('code');
-  expect(await step(sessionCookie({ aal: 'aal2' }))).toBe('done');
+  const twoSteps = (hoursAgo: number) =>
+    sessionCookie({
+      aal: 'aal2',
+      amr: [{ method: 'totp', timestamp: Date.now() / 1000 - hoursAgo * 3600 }],
+    });
+  expect(await step(twoSteps(1))).toBe('done');
+  // The API refuses it by now, so the person needs a new code, not an endless loop.
+  expect(await step(twoSteps(12), factor('verified'))).toBe('code');
 });
 
 test('an ending session is renewed once and saved', async () => {

@@ -1,28 +1,26 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { privatePage, useAccount, Waiting } from '../account.tsx';
+import { privatePage, SignOut, useAccount, Waiting } from '../account.tsx';
 import { askWorker, Problem } from '../api.ts';
 import { Board } from '../board.tsx';
+import { safePath } from '../paths.ts';
 
 export const meta = () => privatePage('Two-step verification');
-
-/** Only a page on this site, never another address. */
-function pageOnly(path: string | null) {
-  return path?.startsWith('/') && !/^\/[/\\]/.test(path) ? path : '/companies';
-}
 
 export default function TwoStep() {
   const [search] = useSearchParams();
   const account = useAccount();
   const navigate = useNavigate();
-  const next = pageOnly(search.get('next'));
+  const next = safePath(search.get('next'));
+  // The API refused a sign-in that looks finished. Going back would only loop.
+  const refused = search.has('refused');
   const step = account.state === 'ready' ? account.data.step : undefined;
 
   useEffect(() => {
-    if (step === 'done') navigate(next, { replace: true });
+    if (step === 'done' && !refused) navigate(next, { replace: true });
     if (step === 'sign-in')
       navigate(`/sign-in?next=${encodeURIComponent(next)}`, { replace: true });
-  }, [step, navigate, next]);
+  }, [step, refused, navigate, next]);
 
   if (account.state !== 'ready') {
     return (
@@ -33,6 +31,14 @@ export default function TwoStep() {
   }
   return (
     <main id="main">
+      {step === 'done' && refused && (
+        <Board
+          title="Your sign-in needs to start again."
+          text="Something about it could not be checked. Sign out, then sign in once more."
+        >
+          <SignOut className="btn light" />
+        </Board>
+      )}
       {step === 'set-up' && (
         <>
           <Board

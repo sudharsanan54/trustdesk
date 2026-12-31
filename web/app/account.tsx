@@ -55,7 +55,9 @@ export function useApi<T>(path: string): Loaded<T> {
   const signedOut = result.state === 'failed' && result.status === 401;
   useEffect(() => {
     if (signedOut) {
-      navigate(`/two-step?next=${encodeURIComponent(pathname + search)}`, { replace: true });
+      navigate(`/two-step?refused&next=${encodeURIComponent(pathname + search)}`, {
+        replace: true,
+      });
     }
   }, [signedOut, navigate, pathname, search]);
   return signedOut ? { state: 'loading', waking: false } : result;
@@ -83,6 +85,26 @@ export function Waiting({ result }: { result: Exclude<Loaded<unknown>, { state: 
         <Board title="Loading…" text="This takes a moment." />
       )}
     </div>
+  );
+}
+
+export function SignOut({ className }: { className?: string }) {
+  const [failed, setFailed] = useState(false);
+  async function signOut() {
+    try {
+      await askWorker('/auth/sign-out', {});
+      window.location.assign('/'); // A full load, so nothing private stays on the page.
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <>
+      <button className={className} type="button" onClick={signOut}>
+        Sign out
+      </button>
+      <span role="alert">{failed && 'Sign-out failed. Try again.'}</span>
+    </>
   );
 }
 

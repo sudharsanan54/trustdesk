@@ -11,9 +11,8 @@ import {
   ScrollRestoration,
   useLocation,
 } from 'react-router';
-import { useState } from 'react';
 import type { Route } from './+types/root';
-import { askWorker } from './api.ts';
+import { SignOut } from './account.tsx';
 import { Board } from './board.tsx';
 
 export const links: Route.LinksFunction = () => [
@@ -65,24 +64,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 /** Decided by the page's address, so public pages don't have to ask who is visiting. */
 function AccountLinks() {
   const { pathname } = useLocation();
-  const [failed, setFailed] = useState(false);
   if (!pathname.startsWith('/companies')) return <NavLink to="/sign-in">Sign in</NavLink>;
 
-  async function signOut() {
-    try {
-      await askWorker('/auth/sign-out', {});
-      window.location.assign('/'); // A full load, so nothing private stays on the page.
-    } catch {
-      setFailed(true);
-    }
-  }
   return (
     <>
       <NavLink to="/companies">Your companies</NavLink>
-      <button type="button" onClick={signOut}>
-        Sign out
-      </button>
-      <span role="alert">{failed && 'Sign-out failed. Try again.'}</span>
+      <SignOut />
     </>
   );
 }
