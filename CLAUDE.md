@@ -34,3 +34,4 @@ Consent records, supplier security checks, data breaches and an AI tool register
 - `npm run typecheck` needs a build first, which writes the Worker's types
 - Supabase's pooler remembers sign-in details for a moment. Reset the API user's password only when it has changed, or the next sign-in fails
 - Supabase's pooler needs user names like `trustdesk_app.project`. `appURL` keeps the ending
+- `overrides` in `web/package.json` forces a fixed `ws`, because Cloudflare's tools pin a vulnerable one. Remove it once `npm audit` passes without it
